@@ -7,6 +7,22 @@ SCENARIO="${2:-A}"
 SECONDS_="${3:-25}"
 DIR="$(cd "$(dirname "$0")" && pwd)"
 
+# Oxide honors parent .gitignore files at any depth. A stray .gitignore above
+# the fixture silently excludes the generated directories and poisons the
+# measurement (this actually happened during development of the fix, see the
+# linked issue). Abort instead of reporting invalid numbers.
+guard_dir="$FIXTURE"
+while :; do
+  if [ -f "$guard_dir/.gitignore" ]; then
+    echo "ERROR: $guard_dir/.gitignore exists at or above the fixture." >&2
+    echo "       Oxide honors parent .gitignore files, so the measurement would be invalid." >&2
+    echo "       Remove it (or move the fixture) and re-run." >&2
+    exit 1
+  fi
+  [ "$guard_dir" = "/" ] && break
+  guard_dir="$(dirname "$guard_dir")"
+done
+
 gcc -shared -fPIC -O2 -o "$DIR/openatspy.so" "$DIR/openatspy.c" -ldl
 export OPENSPY_LOG="$FIXTURE/opens.log"
 rm -f "$OPENSPY_LOG"
