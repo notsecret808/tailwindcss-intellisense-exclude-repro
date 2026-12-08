@@ -1,0 +1,4 @@
+fixture/
+node_modules/
+*.log
+*.so
