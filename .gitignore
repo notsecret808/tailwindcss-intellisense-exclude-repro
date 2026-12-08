@@ -1,4 +1,5 @@
 fixture/
+.verify-fixture/
 node_modules/
 *.log
 *.so
