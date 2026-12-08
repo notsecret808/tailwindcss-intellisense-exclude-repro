@@ -41,9 +41,31 @@ own config); scenario B discovers **one** — proving the setting was delivered 
 
 In scenario B every opened `biggen/` and `deep/` file is one the user explicitly excluded.
 
+`run.sh` aborts if any `.gitignore` exists at or above the fixture: the Oxide scanner
+honors parent `.gitignore` files at any depth, so a stray one silently poisons the
+measurement. This is not hypothetical — it produced a false positive during development
+of the fix.
+
 `node generate-fixture.js worktrees` then `./run.sh fixture A` reproduces the
 multi-worktree shape: 22 discovered projects, 11000/11000 generated files opened, each
 additionally kept as an in-memory document-selector pattern.
+
+## Verifying a fix
+
+To verify a fix against the fixture (builds the language server from a checkout of
+[tailwindcss-intellisense](https://github.com/tailwindlabs/tailwindcss-intellisense),
+swaps it into an isolated fixture copy, and runs both scenarios):
+
+```bash
+./verify-fix.sh /path/to/tailwindcss-intellisense
+```
+
+Expected with a correct fix: scenario B reads `biggen=0 deep=0`; scenario A still reads
+them (no over-exclusion). The isolated copy is created in a temp directory outside the
+repo so repo-level `.gitignore` files cannot poison the measurement.
+
+A GitHub Actions workflow (`.github/workflows/repro.yml`) runs both scenarios on every
+push.
 
 ## Contents
 
@@ -52,4 +74,5 @@ additionally kept as an in-memory document-selector pattern.
   answers `workspace/configuration`, and answers `client/registerCapability`
 - `openatspy.c` — `LD_PRELOAD` interposer logging every absolute-path `open`/`openat`
   (successful and `EMFILE`) to `$OPENSPY_LOG`
-- `run.sh` — one-command scenario runner
+- `run.sh` — one-command scenario runner (aborts on stray `.gitignore` files)
+- `verify-fix.sh` — builds a checkout and verifies a fix against the fixture
