@@ -1,0 +1,28 @@
+name: repro
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  scenarios:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Generate fixture
+        run: node generate-fixture.js single
+
+      - name: Install fixture dependencies
+        run: npm i --no-audit --no-fund tailwindcss@4 @tailwindcss/oxide @tailwindcss/language-server
+        working-directory: fixture
+
+      - name: Scenario A - default settings (expect all generated files read)
+        run: ./run.sh fixture A 20
+
+      - name: Scenario B - files.exclude delivered (bug: same files read anyway)
+        run: ./run.sh fixture B 20
