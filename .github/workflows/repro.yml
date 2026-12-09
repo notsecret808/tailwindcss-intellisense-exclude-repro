@@ -14,15 +14,15 @@ jobs:
         with:
           node-version: 22
 
-      - name: Generate fixture
-        run: node generate-fixture.js single
-
-      - name: Install fixture dependencies
-        run: npm i --no-audit --no-fund tailwindcss@4 @tailwindcss/oxide @tailwindcss/language-server
-        working-directory: fixture
-
-      - name: Scenario A - default settings (expect all generated files read)
-        run: ./run.sh fixture A 20
-
-      - name: Scenario B - files.exclude delivered (bug: same files read anyway)
-        run: ./run.sh fixture B 20
+      - name: Run scenarios
+        run: |
+          node generate-fixture.js single
+          # The fixture must live outside the checkout: the repo's own
+          # .gitignore lists `fixture/` (to keep generated files out of git),
+          # and the Oxide scanner honors parent .gitignore files — the guard
+          # in run.sh correctly refuses to measure inside the repo.
+          FIXTURE="$RUNNER_TEMP/repro-fixture"
+          cp -r fixture "$FIXTURE"
+          (cd "$FIXTURE" && npm i --no-audit --no-fund tailwindcss@4 @tailwindcss/oxide @tailwindcss/language-server)
+          ./run.sh "$FIXTURE" A 20
+          ./run.sh "$FIXTURE" B 20
